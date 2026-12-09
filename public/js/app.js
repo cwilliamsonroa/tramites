@@ -57,7 +57,7 @@ function tarjeta(t) {
   return a;
 }
 
-// Minúsculas y sin tildes, para buscar "transito" y encontrar "Tránsito"
+// Minúsculas y sin tildes
 function normalizar(texto) {
   return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
