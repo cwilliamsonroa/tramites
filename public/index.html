@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mis Trámites | Municipalidad de Nacimiento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <section class="hero">
+    <div class="contenedor">
+      <h1>MIS TRÁMITES</h1>
+      <p>¿Qué trámites buscas?</p>
+      <form class="buscador" role="search" id="form-buscar">
+        <svg class="buscador-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <label for="q" class="solo-lectores">Buscar trámites</label>
+        <input id="q" type="search" autocomplete="off" maxlength="80" placeholder="Ej: permiso de circulación, patente, licencia">
+        <button type="submit">Buscar</button>
+      </form>
+    </div>
+  </section>
+
+  <main class="contenedor">
+    <section id="sec-linea">
+      <h2>Trámites en línea</h2>
+      <div id="lista-tramites" class="cards cards-2"></div>
+    </section>
+
+    <section id="sec-otros">
+      <h2>Otros trámites</h2>
+      <div id="lista-otros"></div>
+    </section>
+
+    <p id="sin-resultados" class="mensaje" hidden>No encontramos trámites con esa búsqueda. Prueba con otra palabra.</p>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">Municipalidad de Nacimiento · Región del Biobío</div>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
