@@ -6,7 +6,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Seguridad: cabeceras HTTP protectoras
+// Seguridad
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -17,7 +17,7 @@ app.use(helmet({
   }
 }));
 
-// Permite leer JSON en las peticiones (límite para evitar abusos)
+// Permite leer JSON en las peticiones
 app.use(express.json({ limit: '10kb' }));
 
 // Sirve los archivos de la carpeta "public"
