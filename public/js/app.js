@@ -1,6 +1,6 @@
 const SVG = 'http://www.w3.org/2000/svg';
 
-// Crea un elemento con texto SEGURO (textContent, nunca innerHTML)
+ 
 function crear(etiqueta, texto, clase) {
   const el = document.createElement(etiqueta);
   if (texto) el.textContent = texto;
