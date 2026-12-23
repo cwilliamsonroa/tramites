@@ -3,6 +3,7 @@
 const pool = require('../db');
 
 // Lista de todos los trámites para armar las tarjetas
+//junta cada trámite con su categoría, tipo y primer detalle desde la base de datos, y manda esa lista ordenada a la página pública.
 async function listar(req, res) {
   // LEFT JOIN une las tablas. Si un trámite tiene varios detalles, se usa el primero (MIN)
   const [tramites] = await pool.query(`
