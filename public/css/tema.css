@@ -1,0 +1,30 @@
+/* TEMA VERDE. Todo el diseño es de Bootstrap; aquí solo se cambia su color azul por el verde.
+   Se hace cambiando las "variables" de Bootstrap (empiezan con --bs-) */
+:root {
+  --bs-primary-rgb: 124, 149, 59;              /* usado por bg-primary, text-primary y border-primary */
+  --bs-light-rgb: 246, 248, 240;               /* fondo verde muy claro (bg-light) */
+  --bs-link-color-rgb: 98, 120, 43;
+  --bs-link-hover-color-rgb: 77, 95, 33;
+}
+
+/* Los botones y la paginación tienen sus propias variables */
+.btn-primary {
+  --bs-btn-bg: #7c953b;
+  --bs-btn-border-color: #7c953b;
+  --bs-btn-hover-bg: #62782b;
+  --bs-btn-hover-border-color: #62782b;
+  --bs-btn-active-bg: #4d5f21;
+  --bs-btn-active-border-color: #4d5f21;
+}
+.btn-outline-primary {
+  --bs-btn-color: #62782b;
+  --bs-btn-border-color: #7c953b;
+  --bs-btn-hover-bg: #7c953b;
+  --bs-btn-hover-border-color: #7c953b;
+  --bs-btn-active-bg: #62782b;
+}
+.pagination {
+  --bs-pagination-color: #62782b;
+  --bs-pagination-active-bg: #7c953b;
+  --bs-pagination-active-border-color: #7c953b;
+}

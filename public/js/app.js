@@ -1,133 +1,175 @@
-const SVG = 'http://www.w3.org/2000/svg';
+// PÁGINA PÚBLICA: pide los trámites a la API, dibuja las tarjetas, busca y abre el modal
 
- 
-function crear(etiqueta, texto, clase) {
-  const el = document.createElement(etiqueta);
-  if (texto) el.textContent = texto;
-  if (clase) el.className = clase;
-  return el;
+const modal = new bootstrap.Modal('#modal');   // la ventana emergente
+const modalTitulo = document.getElementById('modal-titulo');
+const modalCuerpo = document.getElementById('modal-cuerpo');
+const listaLinea = document.getElementById('lista-linea');
+const listaOtros = document.getElementById('lista-otros');
+const mensaje = document.getElementById('mensaje');
+const buscador = document.getElementById('q');
+
+// ---------- Funciones de ayuda ----------
+
+// Convierte símbolos como < > en texto normal, para que nadie meta código en la página
+function limpiar(texto) {
+  const caja = document.createElement('div');
+  caja.textContent = texto || '';
+  return caja.innerHTML.replaceAll('"', '&quot;');
 }
 
-// Solo permite enlaces http/https (bloquea "javascript:" y similares)
-function urlSegura(url) {
-  try {
-    const u = new URL(url, window.location.origin);
-    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '#';
-  } catch {
-    return '#';
-  }
+// Solo acepta direcciones web (http, https) o rutas como /docs/...  (bloquea "javascript:")
+function enlaceSeguro(url) {
+  const texto = (url || '').trim();
+  return /^(https?:\/\/|\/)/i.test(texto) ? limpiar(texto) : '#';
 }
 
-// Íconos SVG (trazados fijos, no vienen de la base de datos)
-function svg(...trazos) {
-  const s = document.createElementNS(SVG, 'svg');
-  s.setAttribute('viewBox', '0 0 24 24');
-  s.setAttribute('aria-hidden', 'true');
-  trazos.forEach(d => {
-    const p = document.createElementNS(SVG, 'path');
-    p.setAttribute('d', d);
-    s.appendChild(p);
-  });
-  return s;
-}
-const iconoDocumento = () => svg('M7 3h8l4 4v14H7z', 'M15 3v4h4', 'M10 13l2 2 3-4');
-const iconoInfo = () => svg('M12 21a9 9 0 100-18 9 9 0 000 18z', 'M12 11v5', 'M12 8h.01');
-const iconoFlecha = () => svg('M5 12h14', 'M13 6l6 6-6 6');
-
-// Tarjeta completa clicable
-function tarjeta(t) {
-  const a = crear('a', null, 'card');
-  a.href = urlSegura(t.url_destino);
-  a.target = '_blank';
-  a.rel = 'noopener noreferrer';
-  a.dataset.buscar = normalizar(`${t.titulo} ${t.descripcion} ${t.categoria} ${t.subcategoria || ''}`);
-
-  a.appendChild(crear('p', t.titulo, 'card-titulo'));
-
-  const pie = crear('div', null, 'card-pie');
-  const icono = crear('span', null, 'icono');
-  icono.appendChild(t.tipo_acceso === 'informacion' ? iconoInfo() : iconoDocumento());
-  pie.appendChild(icono);
-
-  const accion = crear('span', t.tipo_acceso === 'informacion' ? 'Ver información' : 'Ir al trámite', 'accion');
-  accion.appendChild(iconoFlecha());
-  pie.appendChild(accion);
-
-  a.appendChild(pie);
-  return a;
-}
-
-// Minúsculas y sin tildes
+// Quita tildes y mayúsculas: así "Tránsito" se encuentra escribiendo "transito"
 function normalizar(texto) {
-  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return (texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-function filtrar(termino) {
-  const q = normalizar(termino.trim());
-  let visibles = 0;
+// ---------- Tarjetas ----------
 
-  document.querySelectorAll('.card').forEach(c => {
-    const coincide = !q || c.dataset.buscar.includes(q);
-    c.hidden = !coincide;
-    if (coincide) visibles++;
-  });
-  document.querySelectorAll('.grupo').forEach(g => {
-    g.hidden = !g.querySelector('.card:not([hidden])');
-  });
-  ['sec-linea', 'sec-otros'].forEach(id => {
-    const sec = document.getElementById(id);
-    sec.hidden = !sec.querySelector('.card:not([hidden])');
-  });
-  document.getElementById('sin-resultados').hidden = visibles > 0;
+// "columna" es la clase de Bootstrap que define el ancho de la tarjeta
+function crearTarjeta(tramite, columna) {
+  const tipo = (tramite.tipo || '').toLowerCase();
+
+  // Icono y texto según el tipo de trámite
+  let icono = 'bi-file-earmark-check';
+  let accion = 'Ir al trámite';
+  if (tipo === 'imagenes') { icono = 'bi-image'; accion = 'Ver imágenes'; }
+  if (tipo === 'informacion' || tramite.url) { icono = 'bi-info-circle'; accion = 'Ver información'; }
+
+  const div = document.createElement('div');
+  div.className = columna;
+  // Texto en el que busca el buscador
+  div.dataset.buscar = normalizar(
+    `${tramite.titulo} ${tramite.descripcion} ${tramite.categoria} ${tramite.subcategoria}`);
+  div.innerHTML = `
+    <button type="button" class="card h-100 w-100 text-start">
+      <span class="card-body d-flex flex-column justify-content-between gap-3 w-100">
+        <span class="fw-medium">${limpiar(tramite.titulo)}</span>
+        <span class="d-flex justify-content-between align-items-center">
+          <i class="bi ${icono} fs-4 text-primary"></i>
+          <span class="small text-body-secondary">${accion} <i class="bi bi-arrow-right"></i></span>
+        </span>
+      </span>
+    </button>`;
+
+  div.querySelector('button').addEventListener('click', () => abrirModal(tramite));
+  return div;
 }
 
 async function cargarTramites() {
-  const contEnLinea = document.getElementById('lista-tramites');
-  const contOtros = document.getElementById('lista-otros');
+  const respuesta = await fetch('/api/tramites');     // pide los datos al servidor
+  const tramites = await respuesta.json();
+  const grupos = {};                                  // un bloque por cada título
 
-  try {
-    const respuesta = await fetch('/api/tramites');
-    if (!respuesta.ok) throw new Error('Error de servidor');
-    const tramites = await respuesta.json();
-
-    // 1) Trámites en línea
-    tramites
-      .filter(t => t.categoria === 'Trámites en línea')
-      .forEach(t => contEnLinea.appendChild(tarjeta(t)));
-
-    // 2) Resto, agrupado por categoría y subcategoría
-    const grupos = {};
-    tramites
-      .filter(t => t.categoria !== 'Trámites en línea')
-      .forEach(t => {
-        grupos[t.categoria] ??= {};
-        const sub = t.subcategoria || '';
-        grupos[t.categoria][sub] ??= [];
-        grupos[t.categoria][sub].push(t);
-      });
-
-    for (const [categoria, subs] of Object.entries(grupos)) {
-      for (const [sub, items] of Object.entries(subs)) {
-        const grupo = crear('div', null, 'grupo');
-        grupo.appendChild(crear('h3', categoria));
-        if (sub) grupo.appendChild(crear('p', sub, 'subtitulo'));
-        const cards = crear('div', null, 'cards cards-3');
-        items.forEach(t => cards.appendChild(tarjeta(t)));
-        grupo.appendChild(cards);
-        contOtros.appendChild(grupo);
-      }
+  for (const tramite of tramites) {
+    if (tramite.categoria === 'Trámites en línea') {
+      listaLinea.appendChild(crearTarjeta(tramite, 'col-md-6'));   // 2 por fila
+      continue;                                       // pasa al siguiente
     }
-  } catch (error) {
-    console.error(error);
-    contEnLinea.appendChild(crear('p', 'No pudimos cargar los trámites. Intenta nuevamente en unos minutos.', 'mensaje'));
+
+    const clave = `${tramite.categoria}|${tramite.subcategoria}`;
+    if (!grupos[clave]) {                             // primera vez: se crea el bloque
+      const esOtros = tramite.categoria === 'Otros trámites municipales';
+      const grupo = document.createElement('div');
+      grupo.className = 'grupo mt-4';
+      grupo.innerHTML = `
+        <h3 class="h6 fw-semibold mb-1">${limpiar(esOtros ? tramite.subcategoria : tramite.categoria)}</h3>
+        <p class="small text-body-secondary mb-2">${limpiar(esOtros ? '' : tramite.subcategoria)}</p>
+        <div class="row g-3"></div>`;
+      listaOtros.appendChild(grupo);
+      grupos[clave] = grupo.querySelector('.row');
+    }
+    grupos[clave].appendChild(crearTarjeta(tramite, 'col-md-6 col-lg-4'));   // 3 por fila
   }
+  filtrar();                                          // por si ya habían escrito algo
 }
 
-const entrada = document.getElementById('q');
-entrada.addEventListener('input', () => filtrar(entrada.value));
-document.getElementById('form-buscar').addEventListener('submit', e => {
-  e.preventDefault();
-  filtrar(entrada.value);
+// ---------- Buscador ----------
+
+function filtrar() {
+  const texto = normalizar(buscador.value.trim());
+  let encontrados = 0;
+
+  document.querySelectorAll('[data-buscar]').forEach((tarjeta) => {
+    const coincide = tarjeta.dataset.buscar.includes(texto);
+    tarjeta.classList.toggle('d-none', !coincide);    // d-none = oculto en Bootstrap
+    if (coincide) encontrados++;
+  });
+
+  // Oculta los títulos que se quedaron sin tarjetas
+  document.querySelectorAll('.grupo, #sec-linea, #sec-otros').forEach((bloque) => {
+    bloque.classList.toggle('d-none', !bloque.querySelector('[data-buscar]:not(.d-none)'));
+  });
+
+  mensaje.textContent = 'No encontramos trámites con esa búsqueda. Prueba con otra palabra.';
+  mensaje.classList.toggle('d-none', encontrados > 0);
+}
+
+// ---------- Modal ----------
+
+// Arma el contenido: textos, imágenes, PDF y enlaces
+function armarDetalle(datos, titulo) {
+  let textos = '';
+  const archivos = new Map();                         // dirección -> nombre (Map no repite)
+
+  for (const d of datos.detalles) {
+    if (d.titulo && d.titulo !== titulo) textos += `<h4 class="h6">${limpiar(d.titulo)}</h4>`;
+    // El texto viene del editor con formato; por eso no se "limpia" (solo lo escribe el personal)
+    if (d.texto) textos += `<div class="mb-3">${d.texto}</div>`;
+    if (d.url) archivos.set(d.url.trim(), d.titulo || 'Ir al trámite');
+  }
+  datos.documentos.forEach((doc) => archivos.set((doc.url || '').trim(), doc.nombre));
+
+  // Cada archivo va a su grupo según cómo termina su dirección
+  let imagenes = '';
+  let botones = '';
+  archivos.forEach((nombre, url) => {
+    const direccion = enlaceSeguro(url);
+    if (direccion === '#') return;
+
+    if (/\.(png|jpe?g|webp|gif)$/i.test(url)) {
+      imagenes += `<div class="col"><img src="${direccion}" alt="${limpiar(nombre)}" class="img-fluid img-thumbnail"></div>`;
+    } else {
+      const esPdf = /\.pdf$/i.test(url);
+      botones += `
+        <a class="btn ${esPdf ? 'btn-outline-primary' : 'btn-primary'} btn-sm me-2 mb-2" href="${direccion}" target="_blank" rel="noopener">
+          <i class="bi ${esPdf ? 'bi-file-earmark-pdf' : 'bi-box-arrow-up-right'}"></i> ${limpiar(nombre)}
+        </a>`;
+    }
+  });
+
+  if (imagenes) imagenes = `<div class="row row-cols-1 row-cols-md-3 g-3 mb-3">${imagenes}</div>`;
+  if (botones) botones = `<p class="small text-body-secondary mb-2">Documentos y enlaces (se abren en otra pestaña):</p>${botones}`;
+
+  return textos + imagenes + botones || '<p>Este trámite aún no tiene información disponible.</p>';
+}
+
+async function abrirModal(tramite) {
+  modalTitulo.textContent = tramite.titulo;
+  modalCuerpo.innerHTML = '<p class="text-center">Cargando…</p>';
+  modal.show();
+
+  const respuesta = await fetch(`/api/tramites/${tramite.id}/detalle`);
+  if (!respuesta.ok) {
+    modalCuerpo.innerHTML = '<p class="text-center">No pudimos cargar la información.</p>';
+    return;
+  }
+  modalCuerpo.innerHTML = armarDetalle(await respuesta.json(), tramite.titulo);
+}
+
+// ---------- Inicio ----------
+buscador.addEventListener('input', filtrar);          // filtra mientras se escribe
+document.getElementById('form-buscar').addEventListener('submit', (evento) => {
+  evento.preventDefault();                            // que no recargue la página
+  filtrar();
 });
 
-cargarTramites();
+// Si la carga falla, se avisa en la página
+cargarTramites().catch(() => {
+  mensaje.textContent = 'No pudimos cargar los trámites. Intenta nuevamente en unos minutos.';
+  mensaje.classList.remove('d-none');
+});
