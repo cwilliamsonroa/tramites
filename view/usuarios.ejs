@@ -1,0 +1,101 @@
+<%# USUARIOS: pantalla para crear, buscar, cambiar roles y eliminar usuarios %>
+<%- include('partials/encabezado', { titulo: 'Usuarios', activo: 'usuarios' }) %> <%# Trae el encabezado común, pone "Usuarios" en la pestaña y marca el menú activo %>
+
+<%# 1. Nuevo usuario %>
+<div class="card shadow-sm mb-4"> <!-- Tarjeta blanca con sombra suave y espacio abajo -->
+  <div class="card-header text-primary fw-semibold">Nuevo usuario</div> <!-- Título verde en la barra superior -->
+  <div class="card-body"> <!-- Espacio interior donde va el formulario -->
+    <form action="/admin/usuarios" method="POST" class="row g-3 align-items-end"> <!-- Envía los datos del nuevo usuario por POST; alinea los campos abajo -->
+      <div class="col-md-3"> <!-- Columna de ancho 3 de 12 -->
+        <label for="usuario" class="form-label">Usuario</label> <!-- Etiqueta del nombre de usuario -->
+        <input id="usuario" name="usuario" class="form-control" required> <!-- Campo obligatorio para escribir el usuario -->
+      </div>
+      <div class="col-md-4"> <!-- Columna de ancho 4 de 12 -->
+        <label for="nombre" class="form-label">Nombre completo</label> <!-- Etiqueta del nombre real -->
+        <input id="nombre" name="nombre" class="form-control" required> <!-- Campo obligatorio para el nombre completo -->
+      </div>
+      <div class="col-md-2"> <!-- Columna de ancho 2 de 12 -->
+        <label for="rol" class="form-label">Rol</label> <!-- Etiqueta del permiso -->
+        <select id="rol" name="rol" class="form-select"> <!-- Lista desplegable para elegir si es editor o admin -->
+          <option value="editor">editor</option> <!-- Opción con permisos limitados -->
+          <option value="admin">admin</option> <!-- Opción con permisos totales -->
+        </select>
+      </div>
+      <div class="col-md-3"> <!-- Columna de ancho 3 de 12 -->
+        <label for="clave" class="form-label">Clave (mín. 6)</label> <!-- Etiqueta de la contraseña -->
+        <input id="clave" name="clave" type="password" minlength="6" class="form-control" required> <!-- Campo oculto (puntos) que exige al menos 6 caracteres -->
+      </div>
+      <div class="col-12 text-end"> <!-- Fila completa alineada a la derecha -->
+        <button class="btn btn-primary">Crear usuario</button> <!-- Botón verde para guardar el usuario -->
+      </div>
+    </form>
+  </div>
+</div>
+
+<%# 2. Buscador %>
+<div class="card shadow-sm mb-4"> <!-- Tarjeta blanca para el buscador -->
+  <div class="card-header d-flex justify-content-between"> <!-- Barra superior con título a la izquierda y contador a la derecha -->
+    <span class="text-primary fw-semibold">Buscar usuarios</span> <!-- Título verde -->
+    <span class="badge text-bg-light border"><%= total %> encontrados</span> <!-- Etiqueta que muestra cuántos usuarios coincidieron -->
+  </div>
+  <div class="card-body"> <!-- Zona interior del buscador -->
+    <form action="/admin/usuarios" class="input-group"> <!-- Envía la búsqueda por GET (?q=...) pegando caja y botón -->
+      <input name="q" class="form-control" value="<%= texto %>" aria-label="Buscar"
+             placeholder="Buscar por usuario, nombre, rol o ID"> <!-- Caja de texto que mantiene escrito lo que buscaste -->
+      <button class="btn btn-primary">Buscar</button> <!-- Botón verde para filtrar -->
+    </form>
+  </div>
+</div>
+
+<%# 3. Tabla %>
+<div class="card shadow-sm"> <!-- Tarjeta blanca para la lista de usuarios -->
+  <div class="card-header text-primary fw-semibold">Usuarios registrados</div> <!-- Título verde -->
+  <div class="card-body"> <!-- Zona interior de la tabla -->
+    <div class="table-responsive"> <!-- Permite deslizar la tabla hacia los lados en pantallas chicas -->
+      <table class="table table-hover align-middle"> <!-- Tabla que resalta la fila al pasar el mouse y centra lo vertical -->
+        <thead> <!-- Fila con los nombres de las columnas -->
+          <tr><th>ID</th><th>Usuario</th><th>Nombre</th><th>Rol</th><th class="text-end">Acciones</th></tr> <!-- Encabezados de cada columna -->
+        </thead>
+        <tbody> <!-- Aquí van las filas con los usuarios -->
+          <% if (!usuarios.length) { %> <%# Si no hay usuarios que mostrar... %>
+            <tr><td colspan="5" class="text-center text-body-secondary py-4">No hay usuarios registrados.</td></tr> <!-- ...muestra este aviso ocupando las 5 columnas -->
+          <% } %>
+          <% usuarios.forEach((u) => { %> <%# Repite la fila una vez por cada usuario %>
+            <tr>
+              <td>#<%= u.id %></td> <!-- Número identificador del usuario -->
+              <td class="text-danger font-monospace"><%= u.usuario %></td> <!-- Nombre de usuario en rojo y letra tipo código -->
+              <td><%= u.nombre %></td> <!-- Nombre completo -->
+              <td>
+                <form action="/admin/usuarios/rol/<%= u.id %>" method="POST" class="d-flex gap-2"> <!-- Formulario en línea para cambiar el rol de ese usuario -->
+                  <select name="rol" class="form-select form-select-sm w-auto" aria-label="Rol"> <!-- Selector compacto con el rol actual marcado -->
+                    <option value="editor" <%= u.rol === 'editor' ? 'selected' : '' %>>editor</option> <!-- Marca "editor" si ese es su rol -->
+                    <option value="admin" <%= u.rol === 'admin' ? 'selected' : '' %>>admin</option> <!-- Marca "admin" si ese es su rol -->
+                  </select>
+                  <button class="btn btn-sm btn-outline-primary">Guardar</button> <!-- Botón para aplicar el cambio de rol -->
+                </form>
+              </td>
+              <td class="text-end"> <!-- Columna alineada a la derecha -->
+                <form action="/admin/usuarios/eliminar/<%= u.id %>" method="POST"
+                      data-confirmar="¿Eliminar el usuario &quot;<%= u.usuario %>&quot;?"> <!-- Envía el borrado pidiendo confirmación antes -->
+                  <button class="btn btn-sm btn-danger">Eliminar</button> <!-- Botón rojo para borrar el usuario -->
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if (paginas > 1) { %> <%# Solo muestra números de página si hay más de 1 página %>
+      <ul class="pagination pagination-sm justify-content-center mb-0"> <!-- Lista de páginas centrada -->
+        <% for (let p = 1; p <= paginas; p++) { %> <%# Crea un botón por cada número de página %>
+          <li class="page-item <%= p === pagina ? 'active' : '' %>"> <!-- Marca en verde la página actual -->
+            <a class="page-link" href="?q=<%= encodeURIComponent(texto) %>&page=<%= p %>"><%= p %></a> <!-- Enlace a esa página conservando la búsqueda -->
+          </li>
+        <% } %>
+      </ul>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/pie') %> <%# Trae el cierre común de la página (footer y scripts) %>

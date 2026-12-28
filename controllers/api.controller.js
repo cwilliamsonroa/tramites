@@ -2,8 +2,7 @@
 
 const pool = require('../db');
 
-// Lista de todos los trámites para armar las tarjetas
-//junta cada trámite con su categoría, tipo y primer detalle desde la base de datos, y manda esa lista ordenada a la página pública.
+// Devuelve en JSON todos los trámites con su categoría, subcategoría, tipo y primer detalle para armar las tarjetas públicas.
 async function listar(req, res) {
   // LEFT JOIN une las tablas. Si un trámite tiene varios detalles, se usa el primero (MIN)
   const [tramites] = await pool.query(`
@@ -25,7 +24,7 @@ async function listar(req, res) {
   res.json(tramites);                          // envía la lista en formato JSON
 }
 
-// Detalles y documentos de UN trámite, para la ventana emergente
+// Busca en MySQL todos los bloques de detalle de un trámite (por su ID de URL) para mostrarlos en la ventana emergente.
 async function detalle(req, res) {
   const id = req.params.id;                    // el número que viene en la dirección
 
@@ -33,7 +32,7 @@ async function detalle(req, res) {
     `SELECT idtramite_detalle_tramite AS id, titulo_detalles AS titulo, detalle_tramite AS texto, url
      FROM tramite_detalle_tramite WHERE fk_tramite_id = ? ORDER BY id`, [id]);
 
-  // En tramite_doc_tramite, la columna "descripcion" guarda la dirección del archivo
+// Busca los documentos del trámite (por su ID), devuelve { detalles, documentos } en JSON y exporta listar y detalle.
   const [documentos] = await pool.query(
     `SELECT doc.nombre_documento AS nombre, doc.descripcion AS url
      FROM tramite_doc_tramite doc

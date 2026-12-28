@@ -5,6 +5,7 @@ const path = require('path');                  // ayuda a trabajar con nombres y
 const multer = require('multer');
 
 // Dónde y con qué nombre se guarda cada archivo
+// Guarda PDFs en public/docs e imágenes en public/imagenes con nombre limpio y hora para evitar choques.
 const almacen = multer.diskStorage({
   destination: (req, archivo, listo) => {
     listo(null, archivo.fieldname === 'pdf' ? 'public/docs' : 'public/imagenes');

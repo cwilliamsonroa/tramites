@@ -9,12 +9,14 @@ const POR_PAGINA = 15;
 // ---------- Funciones de ayuda ----------
 
 // Busca dentro del texto del editor los nombres de las imágenes usadas
+// Extrae del HTML las rutas de imágenes (imagenes/...) y decodifica caracteres como %20 para obtener los nombres limpios.
 function buscarImagenes(html) {
   const encontradas = String(html || '').match(/imagenes\/[^"'?<>]+/g) || [];
   return encontradas.map((ruta) => decodeURI(ruta));      // decodeURI cambia %20 por espacio
 }
 
 // Borra un archivo de "public" SOLO si ningún trámite lo sigue usando
+// Elimina de public/docs o public/imagenes solo archivos propios (no el logo) que ya no estén referenciados en MySQL.
 async function borrarSiNadieLoUsa(ruta) {
   if (!ruta || /^https?:/.test(ruta)) return;             // los enlaces externos no son archivos nuestros
   const nombre = path.basename(ruta);                     // solo el nombre (evita salir de la carpeta)
@@ -34,6 +36,8 @@ async function borrarSiNadieLoUsa(ruta) {
 }
 
 // Trae las listas para los menús desplegables del formulario
+// Carga categorías, subcategorías y tipos desde MySQL para rellenar los menús desplegables del formulario.
+// Inserta en MySQL los PDF subidos (nombre original y ruta /docs/...) vinculados al detalle del trámite.
 async function traerListas() {
   const [categorias] = await pool.query(
     'SELECT idtramite_categoria AS id, nombre FROM tramite_categoria ORDER BY nombre');
@@ -57,6 +61,7 @@ async function guardarPdfs(detalleId, archivos = []) {
 // ---------- Páginas ----------
 
 // Tabla con buscador y páginas
+// Busca trámites por texto (incluyendo vacíos con IFNULL), calcula la paginación y renderiza buscar-tramite.ejs con su página.
 async function buscar(req, res) {
   const texto = (req.query.q || '').trim();
   const buscado = `%${texto}%`;
@@ -83,11 +88,13 @@ async function buscar(req, res) {
 }
 
 // Formulario vacío
+// Renderiza formulario-tramite.ejs con los menús cargados y los campos vacíos para crear un trámite nuevo.
 async function mostrarNuevo(req, res) {
   res.render('formulario-tramite', { ...(await traerListas()), tramite: null, detalle: {}, pdfs: [] });
 }
 
 // Formulario con los datos del trámite
+// Carga trámite, detalle, PDFs y listas desde MySQL (o redirige si no existe) para abrir formulario-tramite.ejs en modo edición.
 async function mostrarEditar(req, res) {
   const id = req.params.id;
   const [tramites] = await pool.query(
@@ -115,18 +122,21 @@ async function mostrarEditar(req, res) {
 // ---------- Guardar y eliminar ----------
 
 // Guarda un trámite NUEVO o los CAMBIOS de uno que ya existe
+// Valida el nombre obligatorio y normaliza los campos del formulario (usando null o respaldo) antes de crear o actualizar el trámite.
 async function guardar(req, res) {
   let id = req.params.id;                      // viene vacío cuando es nuevo
   const nombre = (req.body.nombre_tramite || '').trim();
   if (!nombre) return res.status(400).send('El nombre del trámite es obligatorio.');
 
-  // "|| null" guarda vacío en la base cuando no se eligió nada
+  // "|| null" guarda vacío en la base cuando no se eligió 
+  // Normaliza subcategoría, tipo, título, texto y URL del formulario (con null o el nombre como respaldo) para guardar en MySQL.
   const datos = [nombre, req.body.subcategoria || null, req.body.tipo || null];
   const titulo = req.body.titulo_detalle.trim() || nombre;
   const texto = req.body.detalle_tramite || '';
   const url = req.body.url.trim() || null;
 
   // 1) El trámite
+  // Actualiza el trámite si existe id, o lo inserta como nuevo y rescata nuevo.insertId para los pasos siguientes.
   if (id) {
     await pool.query(
       `UPDATE tramite_tramite SET nombre_tramite = ?, fk_sub_categoria_id = ?, fk_tipo_tramite_id = ?
@@ -138,6 +148,7 @@ async function guardar(req, res) {
   }
 
   // 2) Su detalle (texto, título y enlace)
+  // Busca el primer detalle del trámite (respaldando el texto previo) y lo actualiza o crea en MySQL para obtener su id.
   const [detalles] = await pool.query(
     `SELECT idtramite_detalle_tramite AS id, detalle_tramite AS texto
      FROM tramite_detalle_tramite WHERE fk_tramite_id = ? ORDER BY id LIMIT 1`, [id]);
@@ -156,9 +167,11 @@ async function guardar(req, res) {
   }
 
   // 3) Los PDF nuevos ("?." evita un error si no se subió ninguno)
+  // Registra en MySQL los PDF recién subidos vinculados al detalle, evitando errores con ?. si no llegaron archivos.
   await guardarPdfs(detalle.id, req.files?.pdf);
 
   // 4) Limpieza: imágenes que se quitaron del texto o se subieron y no se usaron
+  // Limpia imágenes huérfanas o quitadas del texto previo, guarda el aviso en sesión y redirige a editar el trámite.
   const subidas = [].concat(req.body.imagenes_subidas || []);   // siempre queda como lista
   for (const imagen of [...buscarImagenes(textoAnterior), ...subidas]) {
     await borrarSiNadieLoUsa(imagen);
@@ -169,6 +182,9 @@ async function guardar(req, res) {
 }
 
 // La llama el editor de texto cuando se inserta una imagen
+// Recibe una imagen desde el editor y devuelve { location } con su ruta pública (o 400 si falta).
+// Elimina un PDF de MySQL, limpia el archivo si no tiene más usos y redirige a editar el trámite.
+// Obtiene el ID del trámite desde la URL para iniciar su eliminación y limpieza asociada.
 function subirImagen(req, res) {
   const archivo = req.files?.file?.[0];
   if (!archivo) return res.status(400).send('No se recibió ninguna imagen.');
@@ -194,6 +210,7 @@ async function eliminar(req, res) {
   const id = req.params.id;
 
   // Antes de borrar se anotan sus archivos
+// Guarda las rutas de PDFs e imágenes del trámite antes de borrarlo para poder limpiar lo que quede sin uso.
   const [docs] = await pool.query(
     `SELECT doc.descripcion AS url FROM tramite_doc_tramite doc
      JOIN tramite_detalle_tramite d ON d.idtramite_detalle_tramite = doc.fk_detalle_id

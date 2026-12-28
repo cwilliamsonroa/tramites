@@ -18,7 +18,7 @@ app.use(express.static('public'));
 // Permite leer en req.body lo que se envía desde un formulario
 app.use(express.urlencoded({ extended: false }));
 
-// La sesión guarda datos del usuario mientras navega (dura 8 horas)
+// La sesión guarda datos del usuario mientras navega 
 app.use(session({
   secret: process.env.SESSION_SECRET || 'secreto-municipalidad-nacimiento',   // firma la cookie
   resave: false,                               // no guarda la sesión si no cambió

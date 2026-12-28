@@ -1,5 +1,5 @@
 // CATEGORÍAS Y SUBCATEGORÍAS
-
+// Conecta a la BD y define volver(), que guarda un aviso temporal en la sesión y redirige a /admin/categorias para mostrarlo.
 const pool = require('../db');
 
 // Guarda un mensaje en la sesión y vuelve a la página, donde se muestra
@@ -8,7 +8,8 @@ function volver(req, res, tipo, texto) {
   res.redirect('/admin/categorias');
 }
 
-// Ejecuta un cambio en la base y avisa cómo resultó (sirve para crear, editar y eliminar)
+// Valida campos vacíos, ejecuta la consulta en la BD y avisa el resultado (capturando duplicados y registros en uso).
+// Trae las categorías y subcategorías ordenadas desde MySQL y renderiza la vista categorias.ejs.
 async function guardar(req, res, consulta, datos, exito) {
   // Ningún dato puede venir vacío
   if (datos.some((dato) => !dato)) return volver(req, res, 'warning', 'Completa todos los campos.');
@@ -37,6 +38,7 @@ async function listar(req, res) {
   res.render('categorias', { categorias, subcategorias });
 }
 
+// Reutiliza guardar() para crear, editar y eliminar categorías y subcategorías en MySQL, y exporta todas las funciones del módulo.
 // req.body = lo escrito en el formulario; req.params.id = el número de la dirección
 const crear = (req, res) => guardar(req, res,
   'INSERT INTO tramite_categoria (nombre) VALUES (?)',

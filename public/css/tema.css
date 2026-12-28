@@ -16,6 +16,7 @@
   --bs-btn-active-bg: #4d5f21;
   --bs-btn-active-border-color: #4d5f21;
 }
+
 .btn-outline-primary {
   --bs-btn-color: #62782b;
   --bs-btn-border-color: #7c953b;
@@ -23,8 +24,59 @@
   --bs-btn-hover-border-color: #7c953b;
   --bs-btn-active-bg: #62782b;
 }
+
 .pagination {
   --bs-pagination-color: #62782b;
   --bs-pagination-active-bg: #7c953b;
   --bs-pagination-active-border-color: #7c953b;
+}
+
+/* Tablas guardadas desde TinyMCE en el portal público y modales */
+.detalle-tramite table,
+.modal-body table,
+.table-contenido table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  background-color: #ffffff;
+}
+
+.detalle-tramite caption,
+.modal-body caption,
+.table-contenido caption {
+  caption-side: top;
+  font-weight: 600;
+  margin-bottom: 8px;
+  text-align: left;
+  color: #344054;
+}
+
+.detalle-tramite th,
+.detalle-tramite td,
+.modal-body th,
+.modal-body td,
+.table-contenido th,
+.table-contenido td {
+  border: 1px solid #cbd5e1;
+  padding: 10px 12px;
+  vertical-align: top;
+  text-align: left;
+}
+
+.detalle-tramite thead th,
+.detalle-tramite tfoot td,
+.modal-body thead th,
+.modal-body tfoot td,
+.table-contenido thead th,
+.table-contenido tfoot td {
+  background-color: rgb(var(--bs-light-rgb));
+  color: #344054;
+  font-weight: 600;
+}
+
+.detalle-tramite img,
+.modal-body img,
+.table-contenido img {
+  max-width: 100%;
+  height: auto;
 }

@@ -17,7 +17,7 @@ function limpiar(texto) {
   return caja.innerHTML.replaceAll('"', '&quot;');
 }
 
-// Solo acepta direcciones web (http, https) o rutas como /docs/...  (bloquea "javascript:")
+// Solo acepta direcciones web (http, https) o rutas como /docs/...
 function enlaceSeguro(url) {
   const texto = (url || '').trim();
   return /^(https?:\/\/|\/)/i.test(texto) ? limpiar(texto) : '#';
@@ -89,7 +89,7 @@ async function cargarTramites() {
 }
 
 // ---------- Buscador ----------
-
+// Oculta las tarjetas que no coinciden con el buscador y cuenta cuántas quedan visibles.
 function filtrar() {
   const texto = normalizar(buscador.value.trim());
   let encontrados = 0;
@@ -101,6 +101,7 @@ function filtrar() {
   });
 
   // Oculta los títulos que se quedaron sin tarjetas
+  // Oculta secciones sin tarjetas visibles y muestra el aviso de sin resultados si encontrados es 0.
   document.querySelectorAll('.grupo, #sec-linea, #sec-otros').forEach((bloque) => {
     bloque.classList.toggle('d-none', !bloque.querySelector('[data-buscar]:not(.d-none)'));
   });
@@ -125,6 +126,7 @@ function armarDetalle(datos, titulo) {
   datos.documentos.forEach((doc) => archivos.set((doc.url || '').trim(), doc.nombre));
 
   // Cada archivo va a su grupo según cómo termina su dirección
+  // Junta fotos y botones en el detalle, y abre la ventana cargando los datos desde el servidor.
   let imagenes = '';
   let botones = '';
   archivos.forEach((nombre, url) => {
@@ -162,6 +164,7 @@ async function abrirModal(tramite) {
 }
 
 // ---------- Inicio ----------
+// Filtra al escribir y evita que el formulario recargue la página al enviar.
 buscador.addEventListener('input', filtrar);          // filtra mientras se escribe
 document.getElementById('form-buscar').addEventListener('submit', (evento) => {
   evento.preventDefault();                            // que no recargue la página

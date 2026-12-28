@@ -1,0 +1,104 @@
+<%# CATEGORÍAS Y SUBCATEGORÍAS: pantalla para crear, editar y borrar categorías y subcategorías %>
+<%- include('partials/encabezado', { titulo: 'Categorías', activo: 'categorias' }) %> <%# Trae el encabezado común, pone "Categorías" en la pestaña y marca el menú %>
+
+<div class="row g-4"> <!-- Crea una fila con dos columnas separadas entre sí -->
+  <%# Columna 1: categorías %>
+  <div class="col-md-6"> <!-- Mitad izquierda en pantallas medianas/grandes -->
+    <h2 class="h6">Nueva categoría</h2> <!-- Subtítulo de la sección -->
+    <form action="/admin/categorias" method="POST" class="input-group mb-3"> <!-- Envía una nueva categoría al servidor pegando caja y botón -->
+      <input name="nombre" class="form-control" placeholder="Nombre de categoría" required> <!-- Campo obligatorio para escribir el nombre -->
+      <button class="btn btn-primary">Agregar</button> <!-- Botón verde para guardar la categoría -->
+    </form>
+
+    <ul class="list-group"> <!-- Lista vertical con todas las categorías guardadas -->
+      <% categorias.forEach((c) => { %> <%# Repite el bloque por cada categoría que vino de la base de datos %>
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2"> <!-- Fila con el nombre a la izquierda y botones a la derecha -->
+          <span><%= c.nombre %></span> <!-- Muestra el nombre de la categoría -->
+          <div class="d-flex gap-1"> <!-- Agrupa los botones Editar y Eliminar con espacio entre ellos -->
+            <%# Los data-* le pasan los datos a la ventana de editar %>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalCategoria"
+                    data-id="<%= c.id %>" data-nombre="<%= c.nombre %>">Editar</button> <!-- Abre el modal de categoría cargando su ID y nombre -->
+            <form action="/admin/categorias/eliminar/<%= c.id %>" method="POST"
+                  data-confirmar="¿Eliminar la categoría &quot;<%= c.nombre %>&quot;?"> <!-- Envía la orden de borrar pidiendo confirmación antes -->
+              <button class="btn btn-sm btn-danger">Eliminar</button> <!-- Botón rojo para eliminar la categoría -->
+            </form>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+
+  <%# Columna 2: subcategorías %>
+  <div class="col-md-6"> <!-- Mitad derecha en pantallas medianas/grandes -->
+    <h2 class="h6">Nueva subcategoría</h2> <!-- Subtítulo de la sección -->
+    <form action="/admin/subcategorias" method="POST" class="mb-3"> <!-- Envía una nueva subcategoría al servidor -->
+      <select name="categoria" class="form-select mb-2" required> <!-- Lista desplegable obligatoria para elegir a qué categoría pertenece -->
+        <option value="">Selecciona una categoría</option> <!-- Opción vacía inicial -->
+        <% categorias.forEach((c) => { %><option value="<%= c.id %>"><%= c.nombre %></option><% }) %> <%# Llena el selector con todas las categorías %>
+      </select>
+      <div class="input-group"> <!-- Junta la caja del nombre con el botón Agregar -->
+        <input name="nombre" class="form-control" placeholder="Nombre de subcategoría" required> <!-- Campo obligatorio para el nombre de la subcategoría -->
+        <button class="btn btn-primary">Agregar</button> <!-- Botón verde para guardar la subcategoría -->
+      </div>
+    </form>
+
+    <ul class="list-group"> <!-- Lista vertical con todas las subcategorías guardadas -->
+      <% subcategorias.forEach((s) => { %> <%# Repite el bloque por cada subcategoría %>
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2"> <!-- Fila con nombre + categoría a la izquierda y botones a la derecha -->
+          <span><strong><%= s.nombre %></strong> <small class="text-body-secondary">(<%= s.categoria || 'Sin categoría' %>)</small></span> <!-- Muestra la subcategoría en negrita y entre paréntesis su categoría -->
+          <div class="d-flex gap-1"> <!-- Agrupa los botones Editar y Eliminar -->
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalSubcategoria"
+                    data-id="<%= s.id %>" data-nombre="<%= s.nombre %>" data-categoria="<%= s.categoriaId %>">Editar</button> <!-- Abre el modal de subcategoría con sus datos actuales -->
+            <form action="/admin/subcategorias/eliminar/<%= s.id %>" method="POST"
+                  data-confirmar="¿Eliminar la subcategoría &quot;<%= s.nombre %>&quot;?"> <!-- Envía la orden de borrar con confirmación previa -->
+              <button class="btn btn-sm btn-danger">Eliminar</button> <!-- Botón rojo para eliminar la subcategoría -->
+            </form>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</div>
+
+<%# Ventana para editar una categoría. admin.js completa los campos y la dirección %>
+<div class="modal fade" id="modalCategoria" tabindex="-1"> <!-- Ventana emergente oculta para editar categorías -->
+  <div class="modal-dialog"> <!-- Centra y dimensiona la ventana -->
+    <form method="POST" class="modal-content" data-ruta="/admin/categorias/editar/"> <!-- Formulario dentro del modal; admin.js le agrega el ID al final de la ruta -->
+      <div class="modal-header"> <!-- Barra superior del modal -->
+        <h5 class="modal-title">Editar categoría</h5> <!-- Título de la ventana -->
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button> <!-- Botón X para cerrar sin guardar -->
+      </div>
+      <div class="modal-body"> <!-- Zona central del modal -->
+        <input name="nombre" class="form-control" aria-label="Nombre" required> <!-- Caja donde se edita el nombre de la categoría -->
+      </div>
+      <div class="modal-footer"> <!-- Barra inferior con botones de acción -->
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button> <!-- Cierra el modal sin cambios -->
+        <button class="btn btn-primary">Guardar cambios</button> <!-- Envía el nuevo nombre al servidor -->
+      </div>
+    </form>
+  </div>
+</div>
+
+<%# Ventana para editar una subcategoría %>
+<div class="modal fade" id="modalSubcategoria" tabindex="-1"> <!-- Ventana emergente oculta para editar subcategorías -->
+  <div class="modal-dialog"> <!-- Centra y dimensiona la ventana -->
+    <form method="POST" class="modal-content" data-ruta="/admin/subcategorias/editar/"> <!-- Formulario del modal; admin.js completa la ruta con el ID -->
+      <div class="modal-header"> <!-- Barra superior del modal -->
+        <h5 class="modal-title">Editar subcategoría</h5> <!-- Título de la ventana -->
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button> <!-- Botón X para cerrar -->
+      </div>
+      <div class="modal-body"> <!-- Zona central del modal -->
+        <select name="categoria" class="form-select mb-3" aria-label="Categoría" required> <!-- Permite cambiar a qué categoría pertenece la subcategoría -->
+          <% categorias.forEach((c) => { %><option value="<%= c.id %>"><%= c.nombre %></option><% }) %> <%# Opciones de categorías disponibles %>
+        </select>
+        <input name="nombre" class="form-control" aria-label="Nombre" required> <!-- Caja para cambiar el nombre de la subcategoría -->
+      </div>
+      <div class="modal-footer"> <!-- Barra inferior con botones -->
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button> <!-- Cancela la edición -->
+        <button class="btn btn-primary">Guardar cambios</button> <!-- Guarda los cambios en el servidor -->
+      </div>
+    </form>
+  </div>
+</div>
+
+<%- include('partials/pie') %> <%# Trae el cierre común de la página (footer y scripts) %>

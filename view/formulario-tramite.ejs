@@ -1,0 +1,114 @@
+<%# FORMULARIO DE TRÁMITE: pantalla reutilizable para crear un trámite nuevo o editar uno existente %>
+<% const t = tramite || {}; %> <%# Si existe "tramite" lo usa; si no, crea un objeto vacío para no romper la página %>
+<%- include('partials/encabezado', {
+  titulo: tramite ? 'Editar trámite' : 'Nuevo trámite',
+  activo: tramite ? 'buscar' : 'nuevo'
+}) %> <%# Pega el encabezado común, cambia el título de la pestaña y marca el menú activo %>
+
+<div class="card shadow-sm"> <!-- Caja blanca con sombra suave para agrupar el formulario -->
+  <div class="card-header d-flex justify-content-between align-items-center"> <!-- Barra superior con título a la izquierda y botones a la derecha -->
+    <span class="text-primary fw-semibold"><%= tramite ? 'Editar trámite #' + t.idtramite_tramite : 'Nuevo trámite' %></span> <!-- Muestra el ID si estás editando o "Nuevo trámite" si estás creando -->
+    <div class="d-flex gap-2"> <!-- Agrupa los botones de volver y eliminar con separación -->
+      <a href="/admin/tramites/buscar" class="btn btn-sm btn-outline-secondary">Volver a buscar</a> <!-- Regresa al listado de trámites -->
+      <% if (tramite && usuario.rol === 'admin') { %> <%# Solo muestra borrar si el trámite ya existe y el usuario es admin %>
+        <form action="/admin/tramites/eliminar/<%= t.idtramite_tramite %>" method="POST"
+              data-confirmar="¿Eliminar este trámite y todos sus archivos?"> <!-- Envía el borrado del trámite pidiendo confirmación antes -->
+          <button class="btn btn-sm btn-danger">Eliminar trámite</button> <!-- Botón rojo para eliminar -->
+        </form>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="card-body"> <!-- Zona interior donde van todos los campos del formulario -->
+    <%# enctype es obligatorio para subir archivos %>
+    <form id="formTramite" method="POST" enctype="multipart/form-data" class="row g-3"
+          action="<%= tramite ? '/admin/tramites/editar/' + t.idtramite_tramite : '/admin/tramites/crear' %>"> <!-- Formulario principal; cambia la ruta según si crea o edita -->
+
+      <div class="col-md-6"> <!-- Mitad izquierda en pantallas medianas/grandes -->
+        <label for="nombre_tramite" class="form-label">Nombre del trámite</label> <!-- Etiqueta del campo -->
+        <input id="nombre_tramite" name="nombre_tramite" class="form-control" value="<%= t.nombre_tramite %>" required> <!-- Caja obligatoria con el nombre del trámite -->
+      </div>
+      <div class="col-md-6"> <!-- Mitad derecha -->
+        <label for="titulo_detalle" class="form-label">Título de detalles</label> <!-- Etiqueta del título interno -->
+        <input id="titulo_detalle" name="titulo_detalle" class="form-control" value="<%= detalle.titulo_detalles %>"> <!-- Caja con el título que acompaña la descripción -->
+      </div>
+
+      <%# La categoría no se guarda: solo filtra las subcategorías %>
+      <div class="col-md-6"> <!-- Mitad izquierda -->
+        <label for="categoria" class="form-label">Categoría</label> <!-- Etiqueta de categoría -->
+        <select id="categoria" class="form-select"> <!-- Lista desplegable que solo sirve para filtrar en el navegador -->
+          <option value="">Todas las categorías</option> <!-- Opción inicial sin filtro -->
+          <% categorias.forEach((c) => { %> <%# Recorre todas las categorías disponibles %>
+            <option value="<%= c.id %>" <%= c.id == t.fk_categoria_id ? 'selected' : '' %>><%= c.nombre %></option> <!-- Marca seleccionada la categoría actual si existe -->
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-6"> <!-- Mitad derecha -->
+        <label for="subcategoria" class="form-label">Subcategoría</label> <!-- Etiqueta de subcategoría -->
+        <select id="subcategoria" name="subcategoria" class="form-select"> <!-- Lista desplegable que sí se guarda en la base de datos -->
+          <option value="">Selecciona una subcategoría</option> <!-- Opción vacía inicial -->
+          <% subcategorias.forEach((s) => { %> <%# Recorre todas las subcategorías %>
+            <option value="<%= s.id %>" data-categoria="<%= s.categoriaId %>"
+                    <%= s.id == t.fk_sub_categoria_id ? 'selected' : '' %>><%= s.nombre %></option> <!-- Guarda el ID de su categoría en data-categoria para que JS la filtre -->
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-md-6"> <!-- Mitad izquierda -->
+        <label for="tipo" class="form-label">Tipo de trámite</label> <!-- Etiqueta del tipo -->
+        <select id="tipo" name="tipo" class="form-select"> <!-- Elige si es en línea, presencial, etc. -->
+          <option value="">Selecciona un tipo</option> <!-- Opción inicial -->
+          <% tipos.forEach((tipo) => { %> <%# Recorre los tipos cargados desde la BD %>
+            <option value="<%= tipo.id %>" <%= tipo.id == t.fk_tipo_tramite_id ? 'selected' : '' %>><%= tipo.nombre %></option> <!-- Marca el tipo actual del trámite -->
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-6"> <!-- Mitad derecha -->
+        <label for="url" class="form-label">URL externa (opcional)</label> <!-- Etiqueta de enlace externo -->
+        <input id="url" name="url" class="form-control" placeholder="https://..." value="<%= detalle.url %>"> <!-- Enlace opcional si el trámite redirige a otro sitio -->
+      </div>
+
+      <div class="col-12"> <!-- Ancho completo -->
+        <label for="pdf" class="form-label">Documentos PDF (opcional)</label> <!-- Etiqueta para adjuntar PDFs -->
+        <input id="pdf" name="pdf" type="file" accept=".pdf" multiple class="form-control"> <!-- Permite subir varios PDF a la vez -->
+        <div class="form-text">Hasta 10 PDF (máx. 10 MB cada uno).</div> <!-- Ayuda con los límites de archivos -->
+      </div>
+
+      <div class="col-12"> <!-- Ancho completo -->
+        <label for="detalle_tramite" class="form-label">Descripción o requisitos</label> <!-- Etiqueta del editor enriquecido -->
+        <textarea id="detalle_tramite" name="detalle_tramite" rows="8" class="form-control"><%= detalle.detalle_tramite %></textarea> <!-- Área de texto que formulario.js convierte en TinyMCE v7 -->
+      </div>
+
+      <%# Lista de imágenes que hay dentro del editor %>
+      <ul id="listaImagenes" class="list-group col-12"></ul> <!-- Contenedor vacío donde JS muestra las fotos insertadas y permite quitarlas -->
+
+      <div class="col-12"> <!-- Ancho completo -->
+        <button class="btn btn-primary"><%= tramite ? 'Guardar cambios' : 'Guardar trámite' %></button> <!-- Botón verde para enviar el formulario -->
+      </div>
+    </form>
+
+    <%# Los PDF van fuera porque no se puede poner un form dentro de otro %>
+    <% if (pdfs.length) { %> <%# Solo muestra esta sección si el trámite ya tiene PDFs guardados %>
+      <h2 class="h6 mt-4">Documentos guardados</h2> <!-- Subtítulo de archivos existentes -->
+      <ul class="list-group"> <!-- Lista con cada PDF guardado -->
+        <% pdfs.forEach((pdf) => { %> <%# Recorre los PDFs del trámite %>
+          <li class="list-group-item d-flex justify-content-between align-items-center gap-2"> <!-- Fila con nombre a la izquierda y acciones a la derecha -->
+            <span class="text-truncate"><%= pdf.nombre %></span> <!-- Nombre del archivo; si es muy largo se corta con "..." -->
+            <div class="d-flex gap-2"> <!-- Botones Ver y Eliminar -->
+              <a href="<%= pdf.url %>" target="_blank" class="btn btn-sm btn-outline-primary">Ver</a> <!-- Abre el PDF en una pestaña nueva -->
+              <form action="/admin/tramites/documento/eliminar/<%= pdf.id %>" method="POST"
+                    data-confirmar="¿Eliminar &quot;<%= pdf.nombre %>&quot;? Los cambios sin guardar se pierden."> <!-- Borra ese PDF puntual pidiendo confirmación -->
+                <button class="btn btn-sm btn-outline-danger">Eliminar</button> <!-- Botón para borrar el PDF -->
+              </form>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js"></script> <!-- Carga el editor TinyMCE v7 desde el CDN -->
+<script src="/js/formulario.js"></script> <!-- Inicializa TinyMCE, filtra subcategorías, sube imágenes y actualiza la lista -->
+
+<%- include('partials/pie') %> <%# Pega el cierre común de la página %>

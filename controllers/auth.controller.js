@@ -1,5 +1,5 @@
 // LOGIN: entrar y salir del panel
-
+// Importa crypto y la BD; mostrarLogin abre el login (o redirige si ya hay sesión) y entrar recibe usuario y clave limpios.
 const crypto = require('crypto');              // viene con Node, sirve para cifrar
 const pool = require('../db');
 
@@ -12,19 +12,18 @@ async function entrar(req, res) {
   const usuario = (req.body.usuario || '').trim();     // trim() quita espacios sobrantes
   const clave = req.body.contrasena || '';
 
-  // El "?" se reemplaza por el dato de forma segura (evita inyección SQL)
+  // Busca el usuario en usuarios_admin de forma segura (sin inyección SQL) y toma el primer resultado, o undefined si no existe.
   const [filas] = await pool.query('SELECT * FROM usuarios_admin WHERE usuario = ?', [usuario]);
   const persona = filas[0];                            // si no existe, queda vacío
 
-  // En la base la clave puede estar escrita normal o cifrada (SHA-256)
+// Compara la clave (en texto normal o cifrada en SHA-256) con la BD; si falla, vuelve al login con un error.
   const cifrada = crypto.createHash('sha256').update(clave).digest('hex');
   const claveCorrecta = clave && persona && (persona.contrasena === clave || persona.contrasena === cifrada);
 
   if (!claveCorrecta) {
     return res.render('login', { error: 'Usuario o contraseña incorrectos.' });
   }
-
-  // Se guardan los datos en la sesión (rol 1 = administrador)
+// Guarda id, nombre y rol en la sesión (1 = admin, otro = editor) y redirige al panel; salir borra la sesión y vuelve al login.
   req.session.usuario = {
     id: persona.idtramites_usuarios_admin,
     nombre: persona.nombre || persona.usuario,

@@ -1,10 +1,12 @@
 // SCRIPT DEL PANEL: confirmar antes de eliminar y llenar las ventanas de "Editar"
 
 // ---------- Confirmar eliminación ----------
+// Prepara el modal de confirmación y guarda el formulario de borrado hasta que confirmes.
 const ventanaEliminar = new bootstrap.Modal('#modalEliminar');
 let formPendiente;                             // formulario que espera la confirmación
 
 // Cada formulario con data-confirmar se detiene y primero pregunta
+// Detiene el envío de formularios de borrar y abre el modal con su mensaje de confirmación.
 document.querySelectorAll('form[data-confirmar]').forEach((form) => {
   form.addEventListener('submit', (evento) => {
     evento.preventDefault();                   // todavía no se envía
@@ -18,6 +20,7 @@ document.querySelectorAll('form[data-confirmar]').forEach((form) => {
 document.getElementById('btnEliminar').addEventListener('click', () => formPendiente.submit());
 
 // ---------- Ventanas para editar categorías y subcategorías ----------
+// Carga la ruta y los datos actuales en el modal de edición según el botón presionado.
 document.querySelectorAll('.modal form[data-ruta]').forEach((form) => {
   // "show.bs.modal" es un aviso de Bootstrap: la ventana se está abriendo
   form.closest('.modal').addEventListener('show.bs.modal', (evento) => {
